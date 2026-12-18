@@ -1,4 +1,6 @@
-# Lantern Ledger — a lantern-lit card duel
+# Lantern Ledger — 5 Keeper Bosses, 28 Cards in 4 Suits, Harmony & Flush Combos, Deck Drafting, 3 Difficulties
+
+**5 keeper bosses · 28 cards · 4 suits · 5 effects · 2 combos (Harmony + Flush) · draft 1-of-3 after every win · 3 difficulties · energy 3→6 · offline, no assets**
 
 [![make.fun bounty](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/pikaqiupikaqiupikaqiu-cell/lantern-ledger/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
@@ -33,13 +35,18 @@ assets. All art is CSS and emoji; all sound is synthesised with WebAudio.
 
 ## Repository layout
 
-- `game/index.html` — the whole game (single file, inline CSS/JS).
+- `game/index.html` — table layout and screens (title, duel, draft, end).
+- `game/styles.css` — lantern-lit night-market styling and card fan.
+- `game/js/data.js` — 4 suits, the 28-card pool, 5 keeper bosses, deck builders.
+- `game/js/engine.js` — duel engine: energy turns, combos, keeper AI, drafting.
+- `game/js/render.js` — card faces and full table rendering.
+- `game/js/audio.js` — synthesised WebAudio effects. `game/js/main.js` — bindings and screenshot states.
 - `main.ts` — Node 22 entry point: copies `game/` and `screenshots/` to
   `/output` (or `$MAKEFUN_OUTPUT_DIR`) and writes `dossier.json` via the
   vendored make.fun library.
 - `vendor/makefun-game.ts` — make.fun's library, copied unchanged from the kit.
-- `screenshots/` — 4 screenshots of the game running in Chrome (title,
-  mid-duel with both hands and life totals, win screen, loss screen).
+- `screenshots/` — 4 screenshots of the game running in Chrome (mid-duel
+  cover with both hands and life totals, title, win screen, loss screen).
   Regenerate with `game/index.html?shot=title|play|win|loss`.
 
 ## Run the hand-in locally
