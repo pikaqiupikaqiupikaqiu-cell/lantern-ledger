@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantern Ledger — a lantern-lit card duel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#fff7e6;--mut:#cdbb96;--gold:#f2b84b;--teal:#0d2b2e;--panel:rgba(8,32,34,.82)}
+body{font-family:Georgia,'Times New Roman',serif;background:#07181b;color:var(--ink);overflow:hidden;height:100vh}
+#app{position:relative;height:100vh;background:
+ radial-gradient(900px 500px at 50% -10%,rgba(242,184,75,.35),transparent 60%),
+ radial-gradient(700px 500px at 12% 90%,rgba(38,140,140,.35),transparent 60%),
+ radial-gradient(700px 500px at 88% 90%,rgba(160,60,40,.28),transparent 60%),
+ linear-gradient(180deg,#12383b,#07181b 70%)}
+.lantern{position:absolute;width:34px;height:46px;border-radius:45%;background:radial-gradient(circle at 50% 40%,#ffe9a8,#f2a541 65%,#a85a18);box-shadow:0 0 42px 12px rgba(242,184,75,.45);opacity:.9;animation:sway 5s ease-in-out infinite}
+.lantern:before{content:"";position:absolute;left:50%;top:-70px;width:2px;height:70px;background:rgba(255,231,170,.5)}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.screen.on{display:flex}
+h1{font-size:76px;letter-spacing:6px;color:#ffe3a1;text-shadow:0 4px 30px rgba(242,184,75,.55)}
+.sub{font-size:21px;color:var(--mut);margin:10px 0 22px;font-style:italic}
+.cardbox{background:var(--panel);border:1px solid rgba(242,184,75,.45);border-radius:18px;padding:22px 28px;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.5);line-height:1.55;font-size:17px}
+.btn{font-family:inherit;cursor:pointer;border:1px solid #ffce73;background:linear-gradient(180deg,#b96a1e,#8a4a12);color:#fff3d6;
+ padding:13px 34px;border-radius:999px;font-size:20px;letter-spacing:1px;margin:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.btn:hover{filter:brightness(1.18)} .btn.alt{background:rgba(13,43,46,.9)} .btn.sel{outline:3px solid #ffe3a1}
+.suits{font-size:30px;letter-spacing:14px;margin:14px}
+/* table */
+#table{justify-content:flex-start;padding:10px 16px}
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:16px;color:var(--mut)}
+.topbar b{color:#ffe3a1;font-size:20px;letter-spacing:2px}
+.fighter{width:100%;display:flex;align-items:center;gap:16px;justify-content:center}
+.avatar{width:74px;height:74px;border-radius:50%;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:38px;background:radial-gradient(circle at 40% 30%,#2a5a5e,#0d2b2e);flex:none}
+.life{width:340px;text-align:left}.life .name{font-size:20px;color:#ffe3a1}
+.bar{height:18px;background:#20140a;border:1px solid #8a6a35;border-radius:999px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#d94f30,#f2b84b);transition:width .5s}
+.bar.you i{background:linear-gradient(90deg,#2e9e7a,#b7e26b)}
+.meta{font-size:15px;color:var(--mut)} .shield{color:#9fd8ff}
+.hand{display:flex;justify-content:center;min-height:96px;margin-top:2px}
+.back{width:62px;height:90px;margin:0 -10px;border-radius:10px;border:2px solid #d9a84e;
+ background:repeating-linear-gradient(45deg,#173f42 0 8px,#0d2b2e 8px 16px);display:flex;align-items:center;justify-content:center;font-size:30px;color:#f2b84b;transform:rotate(var(--r));box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.center{flex:1;width:100%;display:flex;align-items:center;justify-content:center;gap:26px;min-height:168px}
+.played{width:138px;height:196px}
+.log{width:330px;height:172px;overflow:hidden;background:var(--panel);border:1px solid rgba(242,184,75,.35);border-radius:14px;padding:12px 16px;text-align:left;font-size:15px;line-height:1.5;color:#e8dcc0}
+.log b{color:#ffe3a1}
+.vs{font-size:34px;color:var(--gold);font-style:italic}
+#myhand{display:flex;justify-content:center;align-items:flex-end;min-height:204px;padding-top:4px}
+.pcard{width:140px;height:198px;margin:0 -7px;border-radius:14px;padding:10px;cursor:pointer;position:relative;text-align:left;
+ background:linear-gradient(180deg,#fff6dd,#ecd9ae);color:#2b1d0e;border:3px solid var(--c);box-shadow:0 14px 28px rgba(0,0,0,.55);
+ transition:transform .18s,filter .18s;transform:rotate(var(--r)) translateY(var(--y))}
+.pcard:hover{transform:rotate(0) translateY(-26px) scale(1.06);z-index:5}
+.pcard.dim{filter:grayscale(.75) brightness(.72);cursor:not-allowed}
+.pcard .cost{position:absolute;top:-12px;left:-12px;width:38px;height:38px;border-radius:50%;background:#14666e;color:#fff;
+ display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;border:2px solid #ffe3a1}
+.pcard .val{position:absolute;top:6px;right:10px;font-size:24px;font-weight:bold;color:var(--c)}
+.pcard .art{height:68px;border-radius:10px;margin:18px 0 8px;display:flex;align-items:center;justify-content:center;font-size:52px;
+ background:radial-gradient(circle at 50% 35%,#fff8e0,var(--c) 130%);border:1px solid rgba(0,0,0,.25)}
+.pcard .nm{font-size:16px;font-weight:bold;line-height:1.15;min-height:36px}
+.pcard .tx{font-size:13.5px;line-height:1.3;color:#4a3517}
+.pcard .key{position:absolute;bottom:6px;right:9px;font-size:12px;color:#8a6a35}
+.controls{display:flex;align-items:center;gap:18px}
+.orbs{font-size:24px;letter-spacing:4px;color:#7fe3e0}.orbs .off{color:#33585a}
+#banner{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);font-size:52px;color:#ffe3a1;
+ text-shadow:0 4px 30px #000;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;letter-spacing:3px}
+.choices{display:flex;gap:18px;margin:18px}.choices .pcard{margin:0}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:1100px){.log{display:none}h1{font-size:52px}.pcard{width:124px;height:186px}}
+</style></head><body>
+<div id="app">
+ <div class="lantern" style="left:6%;top:90px"></div><div class="lantern" style="left:16%;top:60px;animation-delay:1s"></div>
+ <div class="lantern" style="right:16%;top:60px;animation-delay:2s"></div><div class="lantern" style="right:6%;top:90px;animation-delay:.5s"></div>
+
+ <section id="title" class="screen on">
+  <div class="suits"><span style="color:#ff8a5c">♨</span><span style="color:#6fd3e7">≋</span><span style="color:#9be15d">❦</span><span style="color:#d9c6ff">✦</span></div>
+  <h1>LANTERN LEDGER</h1>
+  <p class="sub">Every debt is written in lamplight. Settle yours, card by card.</p>
+  <div class="cardbox">Duel five Ledger Keepers in a lantern-lit night market. Spend <b>energy orbs</b> to play
+  Ember, Tide, Grove and Gale cards — strike, guard, mend and kindle. Play <b>three different suits</b> in one turn for
+  <b>Harmony</b>, or three of one suit for a <b>Flush</b>. Win a duel, draft a new card into your deck, and face the next keeper.
+  <br><span class="small">Mouse: click a card · Keys 1–7: play · Space: end turn · H: help · M: sound</span></div>
+  <div><button class="btn alt diff sel" data-d="0">Story</button><button class="btn alt diff" data-d="1">Standard</button><button class="btn alt diff" data-d="2">Expert</button></div>
+  <button class="btn" id="startBtn">✦ &nbsp;Open the Ledger&nbsp; ✦</button>
+  <p class="small" id="bestLine"></p>
+ </section>
+
+ <section id="table" class="screen">
+  <div class="topbar"><span id="chap"></span><b>LANTERN LEDGER</b><span id="score"></span></div>
+  <div class="fighter"><div class="avatar" id="foeFace">🦉</div>
+   <div class="life"><div class="name" id="foeName"></div><div class="bar"><i id="foeBar"></i></div>
+   <div class="meta" id="foeMeta"></div></div>
+   <div class="hand" id="foeHand"></div></div>
+  <div class="center">
+   <div class="log" id="log"></div>
+   <div><div class="played" id="foePlayed"></div><p class="small">keeper plays</p></div>
+   <div class="vs">vs</div>
+   <div><div class="played" id="myPlayed"></div><p class="small">you play</p></div>
+   <div class="log" id="comboBox"></div>
+  </div>
+  <div class="fighter"><div class="avatar">🏮</div>
+   <div class="life"><div class="name">You, the Lantern Bearer</div><div class="bar you"><i id="myBar"></i></div>
+   <div class="meta" id="myMeta"></div></div>
+   <div class="controls"><div><div class="orbs" id="orbs"></div><p class="small" id="energyTxt"></p></div>
+   <button class="btn" id="endBtn">End Turn ⏎</button></div></div>
+  <div id="myhand"></div>
+ </section>
+
+ <section id="draft" class="screen">
+  <h1 style="font-size:52px">The Ledger Turns a Page</h1>
+  <p class="sub" id="draftSub"></p><div class="choices" id="choices"></div>
+  <p class="small">Choose one card to add to your deck for the duels ahead.</p>
+ </section>
+
+ <section id="end" class="screen">
+  <div class="suits" id="endIcon">🏮</div><h1 id="endTitle" style="font-size:62px"></h1>
+  <p class="sub" id="endSub"></p><div class="cardbox" id="endStats"></div>
+  <div><button class="btn" id="againBtn">Play Again</button><button class="btn alt" id="menuBtn">Title Screen</button></div>
+ </section>
+ <div id="banner"></div>
+</div>
+<script>
+'use strict';
+/* Lantern Ledger: original card duel. 4 suits, energy, combos, 5-keeper campaign, draft, AI. */
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+let seed=parseInt(q.get('seed')||'20261218',10);
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const SUITS={
+ ember:{icon:'♨',color:'#c94f26',label:'Ember'},
+ tide:{icon:'≋',color:'#1d7f9e',label:'Tide'},
+ grove:{icon:'❦',color:'#4d8a2f',label:'Grove'},
+ gale:{icon:'✦',color:'#7a5fb0',label:'Gale'}};
+/* kind: hit damage=value | guard shield=value | mend heal=value | kindle draw+energy | drain hit+heal half */
+const POOL=[
+ ['Ember Fox','ember',1,4,'hit'],['Cinder Page','ember',1,3,'hit'],['Kiln Hound','ember',2,7,'hit'],
+ ['Ash Phoenix','ember',3,10,'hit'],['Coal Sprite','ember',1,2,'kindle'],['Forge Titan','ember',4,14,'hit'],
+ ['Tide Oracle','tide',2,5,'drain'],['Mist Heron','tide',1,3,'guard'],['Deep Lantern','tide',2,6,'guard'],
+ ['River Serpent','tide',3,9,'hit'],['Pearl Diver','tide',1,2,'kindle'],['Moonlit Tide','tide',2,6,'mend'],
+ ['Grove Keeper','grove',2,6,'guard'],['Briar Stag','grove',2,6,'hit'],['Old Banyan','grove',3,10,'guard'],
+ ['Herb Gatherer','grove',1,4,'mend'],['Seed Sower','grove',1,2,'kindle'],['Thorn Matriarch','grove',3,8,'drain'],
+ ['Gale Dancer','gale',1,4,'hit'],['Storm Kite','gale',2,7,'hit'],['Cloud Courier','gale',1,2,'kindle'],
+ ['Zephyr Shield','gale',2,6,'guard'],['Sky Leviathan','gale',4,13,'hit'],['Whisper Owl','gale',2,5,'drain'],
+ ['Lantern Saint','grove',3,9,'mend'],['Ember Ledger','ember',2,4,'drain'],['Tide Ledger','tide',3,8,'guard'],
+ ['Gale Ledger','gale',3,9,'hit']];
+let uid=0;
+function mkCard(p){return{id:++uid,name:p[0],suit:p[1],cost:p[2],val:p[3],kind:p[4]}}
+function starterDeck(){const d=[];for(let i=0;i<24;i++)d.push(mkCard(POOL[i%POOL.length]));return shuffle(d)}
+function foeDeck(tier){const d=[];for(let i=0;i<24;i++){const p=POOL[Math.floor(rnd()*POOL.length)];const c=mkCard(p);
+ if(tier>=3&&rnd()<.4)c.val+=2; d.push(c)}return shuffle(d)}
+const KEEPERS=[
+ {name:'Pip, the Candle Clerk',face:'🕯️',hp:22,skill:.25,taunt:'Mind the wax, bearer.'},
+ {name:'Madame Mist, Tide Auditor',face:'🦢',hp:28,skill:.45,taunt:'Your sums ripple.'},
+ {name:'Old Banyan, Grove Warden',face:'🦌',hp:34,skill:.6,taunt:'Roots remember every debt.'},
+ {name:'Captain Gale, Storm Broker',face:'🦅',hp:40,skill:.78,taunt:'I trade in thunder.'},
+ {name:'The Ledger Keeper',face:'🦉',hp:48,skill:.95,taunt:'The last page is mine.'}];
+let G=null,diff=0,sound=true,audio=null;
+function beep(f,d=.12,type='sine',g=.05){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+ const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;
+ v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+ o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function banner(t){const b=$('banner');b.textContent=t;b.style.opacity=1;setTimeout(()=>b.style.opacity=0,1300)}
+function log(t){G.log.unshift(t);G.log=G.log.slice(0,7)}
+function newGame(){uid=0;G={chap:0,score:0,wins:0,deck:starterDeck(),diff};startDuel()}
+function startDuel(){const k=KEEPERS[G.chap];
+ G.foe={...k,maxhp:k.hp,shield:0,hand:[],deck:foeDeck(G.chap),discard:[]};
+ G.me={hp:34,maxhp:34,shield:0,hand:[],deck:shuffle(G.deck.map(c=>({...c}))),discard:[]};
+ G.turn=1;G.energy=3;G.maxEnergy=3;G.playedSuits=[];G.busy=false;G.log=[];
+ draw(G.me,5);draw(G.foe,5);
+ log('<b>'+k.name+'</b> opens the ledger. “'+k.taunt+'”');
+ log('Your turn — click a card you can afford.');
+ $('foePlayed').innerHTML='';$('myPlayed').innerHTML='';
+ show('table');render();banner('Chapter '+(G.chap+1))}
+function draw(p,n){for(let i=0;i<n;i++){if(!p.deck.length){p.deck=shuffle(p.discard);p.discard=[]}
+ if(p.deck.length&&p.hand.length<8)p.hand.push(p.deck.pop())}}
+function cardHTML(c,key){const s=SUITS[c.suit];
+ const tx={hit:'Strike for <b>'+c.val+'</b> damage.',guard:'Gain <b>'+c.val+'</b> shield.',
+ mend:'Mend <b>'+c.val+'</b> life.',kindle:'Draw a card, gain 1 energy.',drain:'Drain <b>'+c.val+'</b>: damage, mend half.'}[c.kind];
+ return `<div class="cost">${c.cost}</div><div class="val">${c.val}</div><div class="art">${s.icon}</div>
+ <div class="nm">${c.name}</div><div class="tx">${s.label} · ${tx}</div>${key?`<div class="key">[${key}]</div>`:''}`}
+function render(){if(!G||!G.me)return;const k=G.foe;
+ $('chap').textContent='Chapter '+(G.chap+1)+' of 5 · Turn '+G.turn;
+ $('score').textContent='Score '+G.score+' · Deck '+G.me.deck.length;
+ $('foeFace').textContent=k.face;$('foeName').textContent=k.name;
+ $('foeBar').style.width=Math.max(0,k.hp/k.maxhp*100)+'%';
+ $('foeMeta').innerHTML='Life <b>'+Math.max(0,k.hp)+'</b> / '+k.maxhp+(k.shield?' · <span class="shield">🛡 '+k.shield+'</span>':'')+' · hand '+k.hand.length+' · deck '+k.deck.length;
+ $('myBar').style.width=Math.max(0,G.me.hp/G.me.maxhp*100)+'%';
+ $('myMeta').innerHTML='Life <b>'+Math.max(0,G.me.hp)+'</b> / '+G.me.maxhp+(G.me.shield?' · <span class="shield">🛡 '+G.me.shield+'</span>':'')+' · discard '+G.me.discard.length;
+ $('foeHand').innerHTML=k.hand.map((_,i)=>`<div class="back" style="--r:${(i-(k.hand.length-1)/2)*5}deg">🏮</div>`).join('');
+ $('orbs').innerHTML=Array.from({length:6},(_,i)=>i<G.energy?'●':'<span class="off">●</span>').join('');
+ $('energyTxt').textContent='Energy '+G.energy+' / '+G.maxEnergy;
+ $('myhand').innerHTML=G.me.hand.map((c,i)=>{const n=G.me.hand.length;
+  return `<div class="pcard ${c.cost>G.energy||G.busy?'dim':''}" data-i="${i}" style="--c:${SUITS[c.suit].color};--r:${(i-(n-1)/2)*3.2}deg;--y:${Math.abs(i-(n-1)/2)*5}px">${cardHTML(c,i+1)}</div>`}).join('');
+ document.querySelectorAll('#myhand .pcard').forEach(el=>el.onclick=()=>playCard(+el.dataset.i));
+ $('log').innerHTML=G.log.map(l=>'· '+l).join('<br>');
+ const suits=G.playedSuits,uniq=new Set(suits).size;
+ $('comboBox').innerHTML='<b>Combos this turn</b><br>Suits played: '+(suits.map(s=>SUITS[s].icon).join(' ')||'—')+
+  '<br>🌈 Harmony: 3 different suits → 3 damage + mend 3'+(uniq>=3?' <b>done!</b>':' ('+uniq+'/3)')+
+  '<br>🔥 Flush: 3 of one suit → 5 damage'+
+  '<br><br><b>Suits</b> ♨ Ember strikes · ≋ Tide guards & drains<br>❦ Grove mends · ✦ Gale is swift and wild.'}
+function hurt(p,n){const blocked=Math.min(p.shield,n);p.shield-=blocked;p.hp-=(n-blocked);return n-blocked}
+function applyCard(c,me){const foe=me?G.foe:G.me,self=me?G.me:G.foe;let msg='';
+ if(c.kind==='hit'){msg='strikes for '+hurt(foe,c.val)}
+ else if(c.kind==='guard'){self.shield+=c.val;msg='raises '+c.val+' shield'}
+ else if(c.kind==='mend'){const h=Math.min(c.val,self.maxhp-self.hp);self.hp+=h;msg='mends '+h+' life'}
+ else if(c.kind==='kindle'){draw(self,1);if(me)G.energy=Math.min(6,G.energy+1);msg='kindles: draws a card'+(me?', +1 energy':'')}
+ else if(c.kind==='drain'){const d=hurt(foe,c.val);const h=Math.min(Math.ceil(d/2),self.maxhp-self.hp);self.hp+=h;msg='drains '+d+', mends '+h}
+ return msg}
+function checkEnd(){if(G.foe.hp<=0){G.wins++;G.score+=300+G.me.hp*10+G.chap*150;beep(880,.3);beep(1174,.4);
+   if(G.chap>=4)return endGame(true);
+   $('draftSub').textContent=KEEPERS[G.chap].name+' is settled. Score '+G.score+'. The next keeper waits…';
+   const picks=shuffle([...POOL]).slice(0,3).map(mkCard);
+   $('choices').innerHTML=picks.map((c,i)=>`<div class="pcard" data-i="${i}" style="--c:${SUITS[c.suit].color};--r:0deg;--y:0px">${cardHTML(c)}</div>`).join('');
+   document.querySelectorAll('#choices .pcard').forEach(el=>el.onclick=()=>{G.deck.push(picks[+el.dataset.i]);G.chap++;startDuel()});
+   show('draft');return true}
+ if(G.me.hp<=0){endGame(false);return true}return false}
+function playCard(i){if(!G||G.busy)return;const c=G.me.hand[i];if(!c||c.cost>G.energy){beep(160,.15,'square');return}
+ G.energy-=c.cost;G.me.hand.splice(i,1);G.me.discard.push(c);
+ $('myPlayed').innerHTML=`<div class="pcard" style="--c:${SUITS[c.suit].color};--r:-2deg;--y:0px;width:138px;height:196px;margin:0">${cardHTML(c)}</div>`;
+ const msg=applyCard(c,true);G.playedSuits.push(c.suit);G.score+=c.val*2;
+ log('You play <b>'+c.name+'</b> — '+msg+'.');beep(520+c.val*40,.12);
+ const suits=G.playedSuits;
+ if(new Set(suits).size===3&&suits.length===3){hurt(G.foe,3);G.me.hp=Math.min(G.me.maxhp,G.me.hp+3);
+  log('<b>🌈 Harmony!</b> 3 damage, mend 3.');banner('🌈 HARMONY');G.score+=50;beep(990,.25)}
+ if(suits.length>=3&&suits.slice(-3).every(s=>s===suits[suits.length-1])&&suits.length===3){
+  hurt(G.foe,5);log('<b>🔥 Flush!</b> 5 extra damage.');banner('🔥 FLUSH');G.score+=50;beep(740,.25)}
+ render();checkEnd()}
+function aiPick(energy){const afford=G.foe.hand.filter(c=>c.cost<=energy);if(!afford.length)return null;
+ const smart=rnd()<G.foe.skill+G.diff*.12;
+ if(!smart)return afford[Math.floor(rnd()*afford.length)];
+ const score=c=>{let s=c.val/c.cost;
+  if(c.kind==='hit'||c.kind==='drain')s+=c.val>=G.me.hp+G.me.shield?99:2;
+  if(c.kind==='mend')s+=G.foe.hp<G.foe.maxhp*.45?4:-3;
+  if(c.kind==='guard')s+=G.foe.shield<4?1.5:-1;
+  if(c.kind==='kindle')s+=2.2;return s};
+ return afford.sort((a,b)=>score(b)-score(a))[0]}
+function endTurn(){if(!G||G.busy)return;G.busy=true;render();log('— '+G.foe.name+' takes a turn —');
+ let energy=Math.min(6,2+G.turn);const step=()=>{
+  const c=aiPick(energy);
+  if(!c||G.me.hp<=0){G.turn++;G.maxEnergy=Math.min(6,2+G.turn);G.energy=G.maxEnergy;G.playedSuits=[];
+   draw(G.me,2);draw(G.foe,2);G.busy=false;log('Your turn. Energy refilled to '+G.energy+'.');render();checkEnd();return}
+  energy-=c.cost;G.foe.hand.splice(G.foe.hand.indexOf(c),1);G.foe.discard.push(c);
+  $('foePlayed').innerHTML=`<div class="pcard" style="--c:${SUITS[c.suit].color};--r:2deg;--y:0px;width:138px;height:196px;margin:0">${cardHTML(c)}</div>`;
+  log(G.foe.name.split(',')[0]+' plays <b>'+c.name+'</b> — '+applyCard(c,false)+'.');beep(330,.12,'triangle');
+  render();if(!checkEnd())setTimeout(step,750)};
+ setTimeout(step,600)}
+function endGame(won){const best=+localStorage.getItem('lanternLedgerBest')||0;
+ if(G.score>best)localStorage.setItem('lanternLedgerBest',G.score);
+ $('endIcon').textContent=won?'🏮✨🏮':'🌑';
+ $('endTitle').textContent=won?'THE LEDGER IS SETTLED':'THE LAMPS GO DARK';
+ $('endSub').textContent=won?'Every keeper paid in full. The night market glows because of you.':
+  'You fell in Chapter '+(G.chap+1)+' to '+KEEPERS[G.chap].name+'. The ledger keeps your page.';
+ $('endStats').innerHTML='Final score <b>'+G.score+'</b> · Keepers settled <b>'+G.wins+' / 5</b> · '+
+  ['Story','Standard','Expert'][G.diff]+' difficulty<br>Best score on this device: <b>'+Math.max(best,G.score)+'</b>';
+ show('end');beep(won?1046:196,.5)}
+document.querySelectorAll('.diff').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;
+ document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('sel',x===b));beep(660,.08)});
+$('startBtn').onclick=()=>{beep(784,.15);newGame()};
+$('endBtn').onclick=endTurn;$('againBtn').onclick=newGame;$('menuBtn').onclick=()=>show('title');
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='7')playCard(+e.key-1);
+ else if(e.code==='Space'){e.preventDefault();if($('table').classList.contains('on'))endTurn()}
+ else if(e.key==='m'||e.key==='M'){sound=!sound;banner(sound?'🔊 Sound on':'🔇 Sound off')}
+ else if(e.key==='h'||e.key==='H')banner('Click a card · Space ends turn')});
+const best=+localStorage.getItem('lanternLedgerBest')||0;
+if(best)$('bestLine').textContent='Best score on this device: '+best;
+/* screenshot states: ?shot=title|play|win|loss (real renders of this code) */
+const shot=q.get('shot');
+if(shot==='play'||shot==='win'||shot==='loss'){newGame();
+ G.chap=2;startDuel();G.me.hp=26;G.me.shield=4;G.foe.hp=19;G.foe.shield=3;G.score=640;G.turn=4;G.energy=4;G.maxEnergy=5;
+ G.playedSuits=['ember','tide'];
+ const demo=mkCard(POOL[10]);$('myPlayed').innerHTML=`<div class="pcard" style="--c:${SUITS[demo.suit].color};--r:-2deg;--y:0px;width:138px;height:196px;margin:0">${cardHTML(demo)}</div>`;
+ const demo2=mkCard(POOL[12]);$('foePlayed').innerHTML=`<div class="pcard" style="--c:${SUITS[demo2.suit].color};--r:2deg;--y:0px;width:138px;height:196px;margin:0">${cardHTML(demo2)}</div>`;
+ log('You play <b>Pearl Diver</b> — kindles: draws a card, +1 energy.');
+ log('Old Banyan plays <b>Grove Keeper</b> — raises 6 shield.');render();
+ if(shot==='win'){G.chap=4;G.wins=5;G.score=2480;endGame(true)}
+ if(shot==='loss'){G.chap=3;G.wins=3;G.score=1310;endGame(false)}}
+window.__ledger={get G(){return G},newGame,playCard,endTurn};
+</script></body></html>
